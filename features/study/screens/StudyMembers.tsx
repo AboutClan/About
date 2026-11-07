@@ -382,6 +382,7 @@ const StudyMembers = forwardRef<StudyMembersHandle, IStudyMembers>(function Stud
     date,
     members: members as StudyConfirmedMemberProps[],
     myId: userInfo?._id,
+    myRole: userInfo?.role,
   });
 
   const userCardArr: IProfileCommentCard[] =

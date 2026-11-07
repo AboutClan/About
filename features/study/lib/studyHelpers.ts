@@ -68,18 +68,22 @@ export const getStudyBadge = (studyType: StudyType, dateStatus: "future" | "curr
  * 같은 스터디 참여자끼리는 닉네임 대신 실명을 보여 준다.
  * 확정된 장소 스터디(오픈 스터디, 결과 발표 이후의 매칭 조)에 내가 참여 중일 때만 true.
  * 라운지 신청자·오픈 예정 조·개인 공부 인증, 승인 대기(pending) 상태에서는 false.
+ * 운영진(previliged·manager)은 참여 여부·스터디 상태와 상관없이 늘 true.
  */
 export const canSeeStudyRealName = ({
   studyType,
   date,
   members,
   myId,
+  myRole,
 }: {
   studyType: StudyType;
   date: string;
   members: StudyConfirmedMemberProps[] | null | undefined;
   myId: string | undefined;
+  myRole?: string;
 }) => {
+  if (myRole === "previliged" || myRole === "manager") return true;
   if (!myId || !members?.length) return false;
   const isConfirmedStudy =
     studyType === "openRealTimes" ||

@@ -249,6 +249,7 @@ export default function Page() {
       date,
       members: members as StudyConfirmedMemberProps[],
       myId: userInfo?._id,
+      myRole: userInfo?.role,
     });
 
   if (!router.isReady) return null;
