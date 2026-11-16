@@ -132,7 +132,11 @@ function GatherParticipation({ data, gatherType, isPublic }: IGatherParticipatio
     ),
     memo: (data?.user as IUser)?.comment,
     rightComponent: <SocialingScoreBadge user={data?.user as UserSimpleInfoProps} size="sm" />,
-    crownType: "main" as const,
+    // 운영진이 여는 공식·상시 행사는 방장 배지(왕관)를 달지 않는다
+    crownType:
+      gatherType === "officialGather" || gatherType === "regularGather"
+        ? undefined
+        : ("main" as const),
     profileLockedToast,
   };
 
