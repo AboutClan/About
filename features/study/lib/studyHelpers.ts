@@ -64,11 +64,14 @@ export const getStudyBadge = (studyType: StudyType, dateStatus: "future" | "curr
   }
 };
 
+/** 실명을 보지 못하는 역할(게스트·가입 대기·카공지도 유저 등). 나머지 어바웃 멤버는 실명을 본다. */
+const NON_MEMBER_ROLES = ["guest", "waiting", "cafe_user", "dummy", "block", "secede"];
+
 /**
- * 같은 스터디 참여자끼리는 닉네임 대신 실명을 보여 준다.
- * 확정된 장소 스터디(오픈 스터디, 결과 발표 이후의 매칭 조)에 내가 참여 중일 때만 true.
+ * 스터디 참여자를 닉네임 대신 실명으로 보여 줄지.
+ * 어바웃 멤버는 참여 여부·스터디 상태와 상관없이 늘 true.
+ * 그 밖(게스트 등)은 확정된 장소 스터디(오픈 스터디, 결과 발표 이후의 매칭 조)에 참여 중일 때만 true.
  * 라운지 신청자·오픈 예정 조·개인 공부 인증, 승인 대기(pending) 상태에서는 false.
- * 운영진(previliged·manager)은 참여 여부·스터디 상태와 상관없이 늘 true.
  */
 export const canSeeStudyRealName = ({
   studyType,
@@ -83,7 +86,7 @@ export const canSeeStudyRealName = ({
   myId: string | undefined;
   myRole?: string;
 }) => {
-  if (myRole === "previliged" || myRole === "manager") return true;
+  if (myId && myRole && !NON_MEMBER_ROLES.includes(myRole)) return true;
   if (!myId || !members?.length) return false;
   const isConfirmedStudy =
     studyType === "openRealTimes" ||

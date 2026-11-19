@@ -341,8 +341,8 @@ export default function Page() {
                   {isOpenStudy && !!members?.length && (
                     <Box mt={1} fontSize="12px" color="gray.500">
                       {showRealName
-                        ? "같은 스터디 멤버끼리는 서로 이름이 보여요."
-                        : "스터디에 참여하면 멤버 이름을 확인할 수 있어요."}
+                        ? "어바웃 멤버끼리는 서로 이름이 보여요."
+                        : "어바웃 멤버가 되면 멤버 이름을 확인할 수 있어요."}
                     </Box>
                   )}
                   <Box pb={2} pos="relative">
