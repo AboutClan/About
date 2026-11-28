@@ -268,7 +268,7 @@ export default class MyDocument extends Document<MyDocumentProps> {
 
           <script
             defer
-            src="https://openapi.map.naver.com/openapi/v3/maps.js?ncpClientId=0o5cmvokvk&submodules=geocoder"
+            src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=0o5cmvokvk&submodules=geocoder"
           ></script>
         </Head>
         <body>
