@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<!--
+  게시 전 원고 시안 도구 (단독 정적 페이지)
+  - Next 앱(pages/, _app.tsx, Layout)과 무관하게 public/ 에서 그대로 서빙된다. 주소: /tools/draft-preview.html
+  - 앱의 전역 스타일(#__next 628px 제한, globals.css)과 공통 레이아웃을 타면 시안 수치가 틀어지므로 일부러 페이지로 만들지 않았다.
+  - 입력한 내용은 브라우저 안에서만 쓰고 서버로 보내거나 저장하지 않는다.
+  - 시안 영역(.shot 이하)의 px 수치는 실제 기기 화면에 맞춰 잰 값이다. 임의로 바꾸지 말 것.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게시 전 원고 시안</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Color+Emoji&display=swap">
+<style>
+/* 레이아웃: 왼쪽 입력 패널, 오른쪽 1080px 기준 게시글 화면을 축소해 보여 주는 미리보기 */
+:root{--bg:#f3f5f6;--panel:#ffffff;--ink:#1c2226;--muted:#66717a;--line:#dde2e6;--accent:#0b8f85;--accent-ink:#ffffff;
+  --ui:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --shot:"Shot Latin","Noto Sans KR","Noto Color Emoji","Apple SD Gothic Neo","Malgun Gothic","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181b;--panel:#1d2226;--ink:#e7eaed;--muted:#98a2aa;--line:#2f363c;--accent:#2bbfb2;--accent-ink:#06211f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181b;--panel:#1d2226;--ink:#e7eaed;--muted:#98a2aa;--line:#2f363c;--accent:#2bbfb2;--accent-ink:#06211f;color-scheme:dark}
+@font-face{font-family:"Shot Latin";font-weight:400;font-display:swap;size-adjust:105%;src:url(https://cdn.jsdelivr.net/npm/@fontsource/roboto@5.1.0/files/roboto-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Shot Latin";font-weight:700;font-display:swap;size-adjust:105%;src:url(https://cdn.jsdelivr.net/npm/@fontsource/roboto@5.1.0/files/roboto-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.55}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 56px;display:grid;grid-template-columns:minmax(0,1fr) 442px;gap:28px;align-items:start}
+.head{grid-column:1/-1}
+.head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+  <header class="head">
+    <h1>게시 전 원고 시안</h1>
+    <p>원고를 넣으면 게시글 화면과 같은 줄바꿈·글자 크기로 보입니다. PNG로 저장해 의뢰주에게 보냅니다.</p>
+  </header>
+
+  <style>
+  .editor{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field label,.field .lab{font-size:13px;font-weight:700;color:var(--muted)}
+  .field input[type=text],.field textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .field textarea{min-height:420px;resize:vertical;line-height:1.6;word-break:keep-all}
+  .pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .hint{font-size:13px;color:var(--muted)}
+  .imgs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .imgs li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+  .imgs img{width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none}
+  .imgs span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+  .imgs button{border:0;background:none;color:var(--muted);cursor:pointer;font-weight:700;padding:4px 6px}
+  .clist{display:flex;flex-direction:column;gap:10px}
+  .clist:empty{display:none}
+  .crow{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .crow.reply{margin-left:26px;border-left:3px solid var(--accent)}
+  .crow .top{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 72px;gap:8px}
+  .crow .field label{font-size:12px}
+  .crow .field input[type=text],.crow .field input[type=number],.crow .field textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  .crow .field textarea{min-height:64px}
+  .crow .ops{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .crow .ops label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+  .crow .ops div{display:flex;gap:6px}
+  .crow .ops button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}
+  .crow .ops button[disabled]{opacity:.4;cursor:default}
+  @media (max-width:520px){.crow .top{grid-template-columns:1fr 1fr}}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .pick:has(#f-image:focus-visible) label.btn{outline:2px solid var(--accent);outline-offset:2px}
+  </style>
+  <section class="editor" aria-label="원고 입력">
+    <div class="row">
+      <div class="field"><label for="f-board">게시판 이름</label><input type="text" id="f-board" value="홍보게시판" autocomplete="off"></div>
+      <div class="field"><label for="f-school">학교</label><input type="text" id="f-school" value="건국대 서울캠" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="f-author">작성자</label><input type="text" id="f-author" value="익명" autocomplete="off"></div>
+      <div class="field"><label for="f-time">게시 일시</label><input type="text" id="f-time" value="12/23 04:36" autocomplete="off"></div>
+    </div>
+    <div class="field"><label for="f-title">제목</label><input type="text" id="f-title" value="" autocomplete="off"></div>
+    <div class="field"><label for="f-body">본문</label><textarea id="f-body" spellcheck="false"></textarea></div>
+    <div class="field">
+      <span class="lab">첨부 이미지</span>
+      <div class="pick">
+        <label class="btn" for="f-image">이미지 선택</label>
+        <input class="sr" type="file" id="f-image" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <span class="hint">여러 장을 고르면 위에서 아래로 이어 붙습니다.</span>
+      </div>
+      <ul class="imgs" id="img-list"></ul>
+    </div>
+    <div class="field">
+      <span class="lab">댓글</span>
+      <div class="clist" id="c-list"></div>
+      <div class="pick">
+        <button class="btn" type="button" id="btn-add-c">댓글 추가</button>
+        <button class="btn" type="button" id="btn-add-r">답글 추가</button>
+      </div>
+      <span class="hint">작성자에 ‘(글쓴이)’가 들어가면 이름이 청록색으로 표시됩니다. 시각·학교·공감을 비우면 그 부분은 표시하지 않습니다.</span>
+      <datalist id="c-authors"></datalist>
+    </div>
+    <div class="pick">
+      <button class="btn" type="button" id="btn-clear">제목·본문·이미지·댓글 비우기</button>
+    </div>
+  </section>
+
+  <style>
+  .side{display:flex;flex-direction:column;gap:12px;min-width:0;position:sticky;top:16px}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .phone{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:82vh;box-shadow:0 8px 28px rgba(20,30,40,.10)}
+  .frame{position:relative;overflow:hidden}
+  .stage{width:1080px;transform-origin:0 0}
+  @media (max-width:860px){.side{position:static}.phone{max-height:none}}
+
+  /* ── 여기부터 시안 본체: 가로 1080px 기준 좌표 ── */
+  .shot{width:1080px;background:#fff;color:#3f3f3f;font-family:var(--shot);font-size:37.05px;line-height:52.5px;word-break:keep-all;overflow-wrap:break-word;text-align:left}
+  .proof{height:72px;padding:0 68px;display:flex;align-items:center;justify-content:space-between;background:#edf0f2;color:#5d666d;font-size:25px;line-height:36px;white-space:nowrap}
+  .proof b{font-size:27px;font-weight:700;color:#2b3338}
+  .appbar{position:relative;height:157px}
+  .appbar .back{position:absolute;left:72px;top:54.5px;width:58px;height:48px}
+  .appbar .kebab{position:absolute;left:973px;top:57px;width:10px;height:42px}
+  .pill{position:absolute;left:204px;top:11px;width:673px;height:135px;border-radius:30px;background:#f9f9f9;overflow:hidden}
+  .pill .board{position:absolute;left:35px;top:20px;height:48px;display:flex;align-items:center;gap:17px;font-weight:700;color:#242424;line-height:48px;white-space:nowrap}
+  .pill .board svg{width:16px;height:28px;flex:none}
+  .pill .school{position:absolute;left:35px;top:73.5px;font-size:31.75px;line-height:44px;color:#6f6f6f;white-space:nowrap}
+  .post{padding:28px 68px 0}
+  .author{display:flex;gap:25px;height:100px}
+  .avatar{width:100px;height:100px;border-radius:22px;background:#c4cfd1;overflow:hidden;flex:none}
+  .avatar svg{display:block;width:100px;height:100px}
+  .who{min-width:0}
+  .who .name{font-size:42.3px;font-weight:700;line-height:54px;color:#242424;white-space:nowrap;padding-top:2px}
+  .who .time{font-size:31.75px;line-height:40px;color:#9f9f9f;white-space:nowrap;margin-top:7.5px}
+  /* 줄 높이는 기기처럼 줄마다 다르다: 빈 줄·영문만 44.6, 이모지 50.5, 한글 52.5, 전각 기호(｜) 57 (본문 37.05px 기준) */
+  .title{margin-top:31.5px;font-size:48.2px;font-weight:700;line-height:1.2038;color:#242424;white-space:pre-wrap}
+  .body{margin-top:24.6px;line-height:1.2038}
+  .ln{min-height:1.2038em;white-space:pre-wrap}
+  .ko{line-height:1.417}
+  .em{line-height:1.363}
+  .fw{line-height:1.5385}
+  .lnk{color:#26a9a3;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:2px;text-decoration-skip-ink:none}
+  .images{margin-top:46px;display:flex;flex-direction:column;gap:24px}
+  .images img{display:block;width:944px;height:auto;border-radius:40px}
+  /* 댓글: 구분선 사이 한 블록 약 294px(본문 한 줄 기준), 답글은 회색 상자 */
+  .avatar.sm{width:67.5px;height:67.5px;border-radius:15px}
+  .avatar.sm svg{width:67.5px;height:67.5px}
+  .cmts{margin-top:60px}
+  .cline{height:2.5px;margin:0 68px;background:#eeeeee}
+  .cline.full{margin:0;background:#f2f2f2}
+  .cm{padding:45px 68px 45.9px}
+  .chead{display:flex;align-items:center;height:67.5px}
+  .cname{flex:1;min-width:0;overflow:hidden;margin-left:24px;padding-top:2px;font-weight:700;line-height:52.5px;color:#242424;white-space:nowrap}
+  .cname.me{color:#29a9a3}
+  .cpill{flex:none;display:flex;align-items:center;height:66px;border-radius:10px;background:#f8f8f8}
+  .cpill .pc{display:flex;align-items:center;justify-content:center;height:66px}
+  .cpill .pc.b,.cpill .pc.t{width:101.5px}
+  .cpill .pc.k{width:80.5px}
+  .cpill .pc svg{display:block}
+  .cpill .pc.b svg{width:45px;height:45px}
+  .cpill .pc.t svg{width:40px;height:45px;margin-top:-2px}
+  .cpill .pc.k svg{width:6px;height:28px}
+  .cpill .sep{flex:none;width:2px;height:20px;background:#dedede}
+  .ctext{margin-top:27.4px;line-height:1.2038}
+  .cmeta{margin-top:13.5px;display:flex;align-items:center;height:40px;font-size:31.75px;line-height:40px;color:#9f9f9f;white-space:nowrap}
+  .cmeta .lk{flex:none;width:38px;height:36px;margin-left:27px}
+  .cmeta .cwhen:empty+.lk{margin-left:0}
+  .cmeta .clike{margin-left:11px;color:#d52921}
+  .re{position:relative;padding:0 49px 46px 125px}
+  .re .rarrow{position:absolute;left:69px;top:24px;width:42px;height:40px}
+  .rbox{border-radius:22px;background:#f9f9f9;padding:22.5px 18.5px 23.5px 22.5px}
+  .rbox .cname{margin-left:23px}
+  .rbox .cpill{background:#f2f2f2}
+  .rbox .ctext{margin-top:13.9px}
+  .cwrap{padding:48px 23px 24px}
+  .cbar{height:135px;border-radius:36px;background:#f2f2f2;display:flex;align-items:center;padding:0 40px 0 46px}
+  .cbar .check{width:33px;height:33px;border-radius:7px;background:#e62c20;flex:none}
+  .cbar .check svg{display:block;width:33px;height:33px}
+  .cbar .anon{margin-left:13px;font-size:31.75px;font-weight:700;line-height:44px;color:#d82a22;white-space:nowrap}
+  .cbar .ph{margin-left:28.5px;flex:1;color:#a2a2a2;white-space:nowrap;padding-top:5px}
+  .cbar .send{width:49px;height:49px;flex:none}
+  </style>
+  <section class="side" aria-label="시안 미리보기">
+    <div class="bar">
+      <button class="btn primary" type="button" id="btn-save">PNG로 저장</button>
+      <span class="hint" id="status" role="status">가로 1080px 이미지로 저장됩니다.</span>
+    </div>
+    <div class="phone" id="phone">
+      <div class="frame" id="frame">
+        <div class="stage" id="stage">
+          <div class="shot" id="shot">
+            <div class="proof"><b>게시 전 원고 시안</b><span>실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다</span></div>
+            <div class="appbar">
+              <svg class="back" viewBox="0 0 58 48" aria-hidden="true"><path d="M54.8 24H4.2M24.5 3.7 4.2 24l20.3 20.3" fill="none" stroke="#222222" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="pill">
+                <div class="board"><span id="p-board"></span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M2.5 2.5 13.5 14 2.5 25.5" fill="none" stroke="#6e6e6e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="school" id="p-school"></div>
+              </div>
+              <svg class="kebab" viewBox="0 0 10 42" aria-hidden="true"><circle cx="5" cy="4.5" r="4.3" fill="#202020"/><circle cx="5" cy="21" r="4.3" fill="#202020"/><circle cx="5" cy="37.5" r="4.3" fill="#202020"/></svg>
+            </div>
+            <div class="post">
+              <div class="author">
+                <div class="avatar"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="42" r="17" fill="#ffffff"/><path d="M17 104c0-20 14.5-33 33-33s33 13 33 33z" fill="#ffffff"/></svg></div>
+                <div class="who"><div class="name" id="p-author"></div><div class="time" id="p-time"></div></div>
+              </div>
+              <div class="title" id="p-title"></div>
+              <div class="body" id="p-body"></div>
+              <div class="images" id="p-images"></div>
+            </div>
+            <div class="cmts" id="p-cmts"></div>
+            <div class="cwrap">
+              <div class="cbar">
+                <div class="check"><svg viewBox="0 0 33 33" aria-hidden="true"><path d="M7.5 16.5 14 23 26 10.5" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <span class="anon">익명</span>
+                <span class="ph">댓글을 입력하세요.</span>
+                <svg class="send" viewBox="0 0 49 49" aria-hidden="true"><path d="M1.5 2 47 24.5 1.5 47l2-18.4 20-2.6c1.6-.4 1.6-2.6 0-3l-20-2.6z" fill="#ee2013" stroke="#ee2013" stroke-width="2" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="t-cm">
+  <div class="chead">
+    <div class="avatar sm"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="42" r="17" fill="#ffffff"/><path d="M17 104c0-20 14.5-33 33-33s33 13 33 33z" fill="#ffffff"/></svg></div>
+    <div class="cname"></div>
+    <div class="cpill">
+      <span class="pc b"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18.5 3.5a14 14 0 1 1-8.6 25.1L4.2 31.4l1.9-6.3A14 14 0 0 1 18.5 3.5z" fill="#d6d6d6"/></svg></span><i class="sep b"></i>
+      <span class="pc t"><svg viewBox="0 0 36 38" aria-hidden="true"><path d="M4 17.5h6.5v17H4z" fill="#d6d6d6" stroke="#d6d6d6" stroke-width="2" stroke-linejoin="round"/><path d="M13 17.5 18.6 6c1.2-2.4 5-1.7 5 1.6l-.5 7h7.4c2.3 0 3.8 2 3.4 4.2l-2 11.2c-.4 2.6-2 4.5-4.4 4.5H13z" fill="#d6d6d6" stroke="#d6d6d6" stroke-width="2" stroke-linejoin="round"/></svg></span><i class="sep"></i>
+      <span class="pc k"><svg viewBox="0 0 6 28" aria-hidden="true"><circle cx="3" cy="3" r="2.6" fill="#d9d9d9"/><circle cx="3" cy="14" r="2.6" fill="#d9d9d9"/><circle cx="3" cy="25" r="2.6" fill="#d9d9d9"/></svg></span>
+    </div>
+  </div>
+  <div class="ctext"></div>
+  <div class="cmeta"><span class="cwhen"></span><svg class="lk" viewBox="0 0 38 36" aria-hidden="true"><path d="M3 16.5h8.5L17.6 4.6c1.3-2.5 5.4-1.7 5.4 1.7L22.400 14h8.200c2.600 0 4.300 2.300 3.800 4.800l-1.900 10c-.5 2.600-2.300 4.200-4.900 4.200H3z" fill="none" stroke="#d52921" stroke-width="2.6" stroke-linejoin="round"/><path d="M11.5 16.5V33" fill="none" stroke="#d52921" stroke-width="2.6"/></svg><span class="clike"></span></div>
+</template>
+<template id="t-arrow"><svg class="rarrow" viewBox="0 0 42 40" aria-hidden="true"><path d="M2.5 2.5V28.5H38M29.5 19.5 38.5 28.5 29.5 37.5" fill="none" stroke="#c6c6c6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(10,14,18,.62);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.sheet.on{display:flex}
+.sheet .card{background:var(--panel);border-radius:14px;padding:18px;max-width:460px;width:100%;max-height:92%;display:flex;flex-direction:column;gap:12px}
+.sheet .scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.sheet img{display:block;width:100%;height:auto}
+.sheet p{margin:0;font-size:14px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+  <div class="card">
+    <p id="sheet-t"><b>이미지를 우클릭한 뒤 ‘이미지를 다른 이름으로 저장’ 또는 ‘이미지 복사’를 누르세요.</b></p>
+    <div class="scroll"><img id="sheet-img" alt="저장할 원고 시안 이미지"></div>
+    <div class="pick"><button class="btn" type="button" id="sheet-close">닫기</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const W = 1080;
+  const f = { board: $('f-board'), school: $('f-school'), author: $('f-author'), time: $('f-time'), title: $('f-title'), body: $('f-body'), image: $('f-image') };
+  const p = { board: $('p-board'), school: $('p-school'), author: $('p-author'), time: $('p-time'), title: $('p-title'), body: $('p-body'), images: $('p-images'), cmts: $('p-cmts') };
+  const phone = $('phone'), frame = $('frame'), stage = $('stage'), shot = $('shot'), statusEl = $('status');
+  let images = []; // {url, name}
+  let comments = []; // {reply, author, school, time, likes, text}
+
+  /* 글자를 종류별로 묶는다: 한글(ko)·이모지(em)·전각 기호(fw)는 줄 높이가 달라서 span으로 감싼다 */
+  const segmenter = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;
+  function pieces(text) {
+    if (segmenter) return Array.from(segmenter.segment(text), s => [s.segment, s.index]);
+    const out = []; let i = 0;
+    for (const ch of text) { out.push([ch, i]); i += ch.length; }
+    return out;
+  }
+  const RE_EMOJI = /\p{Emoji_Presentation}|\uFE0F|\u20E3/u;
+  function kind(seg) {
+    if (RE_EMOJI.test(seg)) return 'em';
+    const cp = seg.codePointAt(0);
+    if (cp >= 0xFF00 && cp <= 0xFFEF) return 'fw';
+    if ((cp >= 0x1100 && cp <= 0x11FF) || (cp >= 0x2E80 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7FF) || (cp >= 0xF900 && cp <= 0xFAFF)) return 'ko';
+    return '';
+  }
+  function appendRuns(el, text) {
+    let cur = null, buf = '';
+    const flush = () => {
+      if (!buf) return;
+      if (cur) { const s = document.createElement('span'); s.className = cur; s.textContent = buf; el.append(s); }
+      else el.append(buf);
+      buf = '';
+    };
+    for (const [seg] of pieces(text)) {
+      if (/^\s+$/.test(seg)) { buf += seg; continue; }
+      const k = kind(seg);
+      if (k !== cur) { flush(); cur = k; }
+      buf += seg;
+    }
+    flush();
+  }
+  /* 한 줄: http(s) 주소만 링크 색으로 */
+  function fillLine(el, text) {
+    const re = /https?:\/\/[^\s]+/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) appendRuns(el, text.slice(last, m.index));
+      const s = document.createElement('span');
+      s.className = 'lnk';
+      appendRuns(s, m[0]);
+      el.append(s);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) appendRuns(el, text.slice(last));
+  }
+  function fillBody(el, text) {
+    el.textContent = '';
+    for (const line of text.split('\n')) {
+      const d = document.createElement('div');
+      d.className = 'ln';
+      if (line) fillLine(d, line);
+      el.append(d);
+    }
+  }
+
+  function render() {
+    p.board.textContent = f.board.value;
+    p.school.textContent = f.school.value;
+    p.author.textContent = f.author.value;
+    p.time.textContent = f.time.value;
+    p.title.textContent = '';
+    appendRuns(p.title, f.title.value);
+    p.title.style.display = f.title.value ? '' : 'none';
+    fillBody(p.body, f.body.value.replace(/\r/g, '').replace(/\s+$/, ''));
+    p.body.style.display = f.body.value.trim() ? '' : 'none';
+    fit();
+  }
+
+  function renderImages() {
+    p.images.textContent = '';
+    p.images.style.display = images.length ? '' : 'none';
+    const list = $('img-list');
+    list.textContent = '';
+    images.forEach((im, i) => {
+      const img = new Image();
+      img.alt = '';
+      img.onload = fit;
+      img.src = im.url;
+      p.images.append(img);
+      const li = document.createElement('li');
+      const th = new Image(); th.alt = ''; th.src = im.url;
+      const nm = document.createElement('span'); nm.textContent = im.name;
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = '삭제';
+      del.setAttribute('aria-label', im.name + ' 삭제');
+      del.onclick = () => { URL.revokeObjectURL(im.url); images.splice(i, 1); renderImages(); };
+      li.append(th, nm, del);
+      list.append(li);
+    });
+    fit();
+  }
+
+  /* ── 댓글 ── */
+  const tplCm = $('t-cm'), tplArrow = $('t-arrow'), cList = $('c-list');
+  const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+  let cmEls = [];
+  function renderComments() {
+    const root = p.cmts;
+    root.textContent = '';
+    cmEls = [];
+    root.style.display = comments.length ? '' : 'none';
+    if (comments.length) root.append(mk('div', 'cline full'));
+    comments.forEach((c, i) => {
+      const node = tplCm.content.cloneNode(true);
+      const name = node.querySelector('.cname');
+      name.textContent = c.author;
+      if (c.author.includes('(글쓴이)')) name.classList.add('me');
+      const text = node.querySelector('.ctext');
+      fillBody(text, c.text.replace(/\r/g, '').replace(/\s+$/, ''));
+      if (!c.text.trim()) text.remove();
+      const meta = node.querySelector('.cmeta');
+      const when = [c.time.trim(), c.school.trim()].filter(Boolean).join(' · ');
+      const likes = Math.max(0, parseInt(c.likes, 10) || 0);
+      meta.querySelector('.cwhen').textContent = when;
+      if (likes) meta.querySelector('.clike').textContent = String(likes);
+      else { meta.querySelector('.lk').remove(); meta.querySelector('.clike').remove(); }
+      if (!when && !likes) meta.remove();
+      if (c.reply) {
+        node.querySelector('.pc.b').remove();
+        node.querySelector('.sep.b').remove();
+        const wrap = mk('div', 're'), box = mk('div', 'rbox');
+        box.append(node);
+        wrap.append(tplArrow.content.cloneNode(true), box);
+        root.append(wrap);
+        cmEls.push(wrap);
+      } else {
+        if (i) root.append(mk('div', 'cline'));
+        const wrap = mk('div', 'cm');
+        wrap.append(node);
+        root.append(wrap);
+        cmEls.push(wrap);
+      }
+    });
+    fit();
+  }
+  /* 입력 중인 댓글이 미리보기에서 보이도록 미리보기 칸을 내린다 */
+  function showInPreview(i) {
+    const el = cmEls[i];
+    if (!el || phone.scrollHeight <= phone.clientHeight + 4) return;
+    phone.scrollTop = Math.max(0, el.getBoundingClientRect().top - shot.getBoundingClientRect().top - 40);
+  }
+  function nextAnon() {
+    let n = 0;
+    for (const c of comments) { const m = /^익명(\d+)$/.exec(c.author.trim()); if (m) n = Math.max(n, +m[1]); }
+    return '익명' + (n + 1);
+  }
+  function refreshAuthors() {
+    const dl = $('c-authors');
+    dl.textContent = '';
+    const names = new Set(['익명(글쓴이)']);
+    comments.forEach(c => { if (c.author.trim()) names.add(c.author.trim()); });
+    names.forEach(n => { const o = document.createElement('option'); o.value = n; dl.append(o); });
+  }
+  function drawEditor(focus) {
+    cList.textContent = '';
+    comments.forEach((c, i) => {
+      const row = mk('div', 'crow' + (c.reply ? ' reply' : ''));
+      row.addEventListener('focusin', () => showInPreview(i));
+      const top = mk('div', 'top');
+      const input = (label, key, attrs) => {
+        const wrap = mk('div', 'field'), lab = mk('label'), el = mk(key === 'text' ? 'textarea' : 'input');
+        el.id = 'c' + i + '-' + key;
+        lab.htmlFor = el.id;
+        lab.textContent = label;
+        if (key !== 'text') el.type = 'text';
+        for (const [k, v] of Object.entries(attrs || {})) { if (k === 'list') el.setAttribute('list', v); else el[k] = v; }
+        el.autocomplete = 'off';
+        el.value = c[key];
+        el.addEventListener('input', () => { c[key] = el.value; renderComments(); if (key === 'author') refreshAuthors(); });
+        wrap.append(lab, el);
+        return wrap;
+      };
+      top.append(
+        input('작성자', 'author', { list: 'c-authors' }),
+        input('학교', 'school', { placeholder: '건국대 서울캠' }),
+        input('시각', 'time', { placeholder: '12/22 20:12' }),
+        input('공감', 'likes', { type: 'number', min: 0, placeholder: '0' })
+      );
+      const body = input(c.reply ? '답글 내용' : '댓글 내용', 'text', { spellcheck: false });
+      const ops = mk('div', 'ops'), kind = mk('label'), chk = mk('input'), btns = mk('div');
+      chk.type = 'checkbox';
+      chk.id = 'c' + i + '-reply';
+      chk.checked = c.reply;
+      chk.addEventListener('change', () => { c.reply = chk.checked; renderComments(); drawEditor(chk.id); });
+      kind.append(chk, '답글로 표시');
+      const btn = (label, aria, fn, off) => {
+        const b = mk('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', (i + 1) + '번째 ' + aria);
+        b.disabled = !!off;
+        b.addEventListener('click', fn);
+        return b;
+      };
+      const move = d => () => { const [x] = comments.splice(i, 1); comments.splice(i + d, 0, x); renderComments(); drawEditor('c' + (i + d) + '-text'); };
+      btns.append(
+        btn('위로', '댓글 위로', move(-1), i === 0),
+        btn('아래로', '댓글 아래로', move(1), i === comments.length - 1),
+        btn('삭제', '댓글 삭제', () => { comments.splice(i, 1); renderComments(); drawEditor(); })
+      );
+      ops.append(kind, btns);
+      row.append(top, body, ops);
+      cList.append(row);
+    });
+    refreshAuthors();
+    if (focus && $(focus)) $(focus).focus();
+  }
+  function addComment(reply) {
+    comments.push({ reply, author: reply ? '익명(글쓴이)' : nextAnon(), school: '', time: '', likes: '', text: '' });
+    renderComments();
+    drawEditor('c' + (comments.length - 1) + '-text');
+  }
+  $('btn-add-c').addEventListener('click', () => addComment(false));
+  $('btn-add-r').addEventListener('click', () => addComment(true));
+
+  /* 1080px 기준 화면을 미리보기 칸 너비에 맞춰 축소 */
+  function fit() {
+    const k = phone.clientWidth / W;
+    stage.style.transform = 'scale(' + k + ')';
+    frame.style.height = Math.ceil(shot.offsetHeight * k) + 'px';
+  }
+
+  for (const key of ['board', 'school', 'author', 'time', 'title', 'body']) {
+    f[key].addEventListener('input', render);
+    f[key].addEventListener('change', render);
+  }
+  f.image.addEventListener('change', () => {
+    for (const file of f.image.files) {
+      if (file.type.startsWith('image/')) images.push({ url: URL.createObjectURL(file), name: file.name });
+    }
+    f.image.value = '';
+    renderImages();
+  });
+  $('btn-clear').addEventListener('click', () => {
+    for (const key of ['title', 'body']) {
+      f[key].value = '';
+      f[key].dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    images.forEach(im => URL.revokeObjectURL(im.url));
+    images = [];
+    renderImages();
+    comments = [];
+    drawEditor();
+    renderComments();
+    f.title.focus();
+  });
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(fit);
+    ro.observe(phone);
+    ro.observe(shot);
+  }
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  render();
+  renderImages();
+  renderComments();
+  drawEditor();
+
+  /* ── PNG 만들기: 화면에 배치된 위치를 그대로 읽어 1080px 캔버스에 다시 그린다 ── */
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  const visible = c => c && c !== 'none' && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
+
+  async function toCanvas() {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await Promise.all(Array.from(shot.querySelectorAll('img')).map(img => img.decode ? img.decode().catch(() => {}) : null));
+    const keep = stage.style.transform;
+    stage.style.transform = 'none';
+    try {
+      const origin = shot.getBoundingClientRect();
+      const ox = origin.left, oy = origin.top;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = Math.ceil(origin.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const range = document.createRange();
+      const ascCache = new Map();
+
+      /* 글자 상자 윗변에서 기준선까지의 거리 */
+      function ascent(el) {
+        if (ascCache.has(el)) return ascCache.get(el);
+        const box = document.createElement('span');
+        box.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0';
+        box.append('x', probe);
+        el.append(box);
+        range.selectNodeContents(box.firstChild);
+        const a = probe.getBoundingClientRect().bottom - range.getBoundingClientRect().top;
+        box.remove();
+        ascCache.set(el, a);
+        return a;
+      }
+
+      function paintText(node, el, cs) {
+        const text = node.nodeValue;
+        if (!text || !text.trim()) return;
+        ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        ctx.fillStyle = cs.color;
+        ctx.textBaseline = 'alphabetic';
+        const asc = ascent(el);
+        let run = null;
+        const flush = () => { if (run) { ctx.fillText(run.s, run.x, run.top + asc); run = null; } };
+        for (const [seg, index] of pieces(text)) {
+          if (/^\s+$/.test(seg)) { flush(); continue; }
+          range.setStart(node, index);
+          range.setEnd(node, index + seg.length);
+          const rc = range.getClientRects()[0];
+          if (!rc) continue;
+          const x = rc.left - ox, top = rc.top - oy, right = rc.right - ox;
+          if (run && Math.abs(run.top - top) < 1 && Math.abs(run.right - x) < 1) { run.s += seg; run.right = right; }
+          else { flush(); run = { s: seg, x, top, right }; }
+        }
+        flush();
+      }
+
+      function paintSvg(svg, r) {
+        const vb = svg.viewBox.baseVal;
+        ctx.save();
+        ctx.translate(r.left - ox, r.top - oy);
+        ctx.scale(r.width / vb.width, r.height / vb.height);
+        ctx.translate(-vb.x, -vb.y);
+        for (const n of svg.children) {
+          const path = new Path2D();
+          if (n.tagName === 'path') path.addPath(new Path2D(n.getAttribute('d')));
+          else if (n.tagName === 'circle') path.arc(+n.getAttribute('cx'), +n.getAttribute('cy'), +n.getAttribute('r'), 0, Math.PI * 2);
+          else continue;
+          const fill = n.getAttribute('fill'), stroke = n.getAttribute('stroke');
+          if (visible(fill)) { ctx.fillStyle = fill; ctx.fill(path); }
+          if (visible(stroke)) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = +n.getAttribute('stroke-width') || 1;
+            ctx.lineCap = n.getAttribute('stroke-linecap') || 'butt';
+            ctx.lineJoin = n.getAttribute('stroke-linejoin') || 'miter';
+            ctx.stroke(path);
+          }
+        }
+        ctx.restore();
+      }
+
+      function paint(el) {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        const r = el.getBoundingClientRect();
+        const x = r.left - ox, y = r.top - oy;
+        const radius = parseFloat(cs.borderTopLeftRadius) || 0;
+        if (el instanceof SVGSVGElement) { paintSvg(el, r); return; }
+        if (el.tagName === 'IMG') {
+          if (!el.naturalWidth) return;
+          ctx.save();
+          rr(ctx, x, y, r.width, r.height, radius);
+          ctx.clip();
+          ctx.drawImage(el, x, y, r.width, r.height);
+          ctx.restore();
+          return;
+        }
+        if (visible(cs.backgroundColor)) {
+          ctx.fillStyle = cs.backgroundColor;
+          rr(ctx, x, y, r.width, r.height, radius);
+          ctx.fill();
+        }
+        const clip = cs.overflow !== 'visible';
+        if (clip) { ctx.save(); rr(ctx, x, y, r.width, r.height, radius); ctx.clip(); }
+        for (const child of el.childNodes) {
+          if (child.nodeType === 3) paintText(child, el, cs);
+          else if (child.nodeType === 1) paint(child);
+        }
+        if (el.classList.contains('lnk')) {
+          const asc = ascent(el);
+          ctx.fillStyle = cs.color;
+          for (const lr of el.getClientRects()) ctx.fillRect(lr.left - ox, Math.round(lr.top - oy + asc) + 2, lr.width, 3);
+        }
+        if (clip) ctx.restore();
+      }
+
+      paint(shot);
+      return canvas;
+    } finally {
+      stage.style.transform = keep;
+    }
+  }
+  const toBlob = canvas => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+
+  /* ── 저장: 브라우저 내려받기. 내려받기를 지원하지 않는 브라우저에서는 이미지를 띄워 직접 저장하게 한다 ── */
+  const canDownload = 'download' in document.createElement('a');
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const sheet = $('sheet'), sheetImg = $('sheet-img');
+  let sheetUrl = null;
+  function closeSheet() {
+    sheet.classList.remove('on');
+    if (sheetUrl) { URL.revokeObjectURL(sheetUrl); sheetUrl = null; }
+    sheetImg.removeAttribute('src');
+    $('btn-save').focus();
+  }
+  function openSheet(blob) {
+    sheetUrl = URL.createObjectURL(blob);
+    sheetImg.src = sheetUrl;
+    sheet.classList.add('on');
+    $('sheet-close').focus();
+  }
+  $('sheet-close').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+
+  function fileName() {
+    const t = f.title.value.replace(/[^0-9A-Za-z가-힣 ]+/g, ' ').trim().replace(/\s+/g, '_').slice(0, 30);
+    return '원고시안' + (t ? '_' + t : '') + '.png';
+  }
+  $('btn-save').addEventListener('click', async () => {
+    const btn = $('btn-save');
+    btn.disabled = true;
+    statusEl.textContent = '이미지를 만드는 중입니다.';
+    try {
+      const blob = await toBlob(await toCanvas());
+      if (canDownload) {
+        const name = fileName();
+        download(blob, name);
+        statusEl.textContent = '내려받았습니다: ' + name;
+      } else {
+        openSheet(blob);
+        statusEl.textContent = '이미지를 띄웠습니다. 우클릭해 저장하세요.';
+      }
+    } catch (err) {
+      statusEl.textContent = '이미지를 만들지 못했습니다. 첨부 이미지를 다시 넣고 시도하세요.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
