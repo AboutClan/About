@@ -127,6 +127,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 }
 @media (max-width:420px){.row{grid-template-columns:1fr}.top h1{font-size:16px}}
+/* 보기 전용(?id=코드&view=1): 확정된 원고를 의뢰주가 보기만 한다. 입력·저장·수정 기록·이미지 편집을 숨기고 미리보기와 이미지 저장만 남긴다. */
+.view-only .editor,.view-only .actions,.view-only #viewing,.view-only #link-out{display:none!important}
+.view-only .wrap{max-width:520px;grid-template-columns:minmax(0,1fr);padding-bottom:56px}
+.view-only .side{position:static}
 
 .shot{width:1080px;background:#fff;color:#3f3f3f;font-family:var(--shot);font-size:37.05px;line-height:52.5px;word-break:keep-all;overflow-wrap:break-word;text-align:left}
 .appbar{position:relative;height:157px}
@@ -433,7 +437,11 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3001' : 'https://about-back.kro.kr';
   const FIELDS = Object.keys(f);
-  let code = new URLSearchParams(location.search).get('id') || '';
+  const query = new URLSearchParams(location.search);
+  let code = query.get('id') || '';
+  // view=1 이면 보기 전용. 로그인 정보도 쓰지 않고, 저장·이미지 변경 요청을 보내지 않는다.
+  const VIEW_ONLY = query.get('view') === '1';
+  if (VIEW_ONLY) document.documentElement.classList.add('view-only');
   let token = '';
   let images = [];
   let versions = [];
@@ -538,6 +546,20 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   }
 
   function syncUi() {
+    if (VIEW_ONLY) {
+      const chip = $('chip');
+      chip.className = 'chip' + (code ? ' ok' : '');
+      chip.textContent = code ? '확정 원고' : '원고 없음';
+      $('lead').textContent = code
+        ? '확정된 원고입니다. 기기와 화면을 바꿔 보거나 이미지로 저장할 수 있습니다.'
+        : '원고를 불러오지 못했습니다. 받으신 링크를 다시 눌러 주세요.';
+      $('btn-main').disabled = true;
+      $('btn-link').hidden = true;
+      $('img-field').hidden = true;
+      $('f-image').disabled = true;
+      for (const el of Object.values(f)) el.disabled = true;
+      return;
+    }
     const dirty = !!code && isDirty();
     const chip = $('chip');
     chip.className = 'chip' + (!code ? '' : dirty ? ' warn' : ' ok');
@@ -647,7 +669,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     render();
   }
   async function run(task) {
-    if (busy) return;
+    if (busy || VIEW_ONLY) return;
     busy = true;
     syncUi();
     try { await task(); }
@@ -710,7 +732,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     el.addEventListener('input', render);
     el.addEventListener('change', render);
   }
-  window.addEventListener('beforeunload', e => { if (code && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (!VIEW_ONLY && code && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   const devButtons = Array.from(document.querySelectorAll('[data-dev]'));
   let device = 'galaxy';
   function setDevice(dev) {
@@ -747,12 +769,14 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     f.time.value = nowLocal();
     saved = JSON.stringify(fields());
     render();
-    try {
-      const res = await fetch('/api/token', { credentials: 'same-origin' });
-      const t = res.ok ? await res.json() : null;
-      token = typeof t === 'string' ? t : '';
-    } catch (err) {
-      token = '';
+    if (!VIEW_ONLY) {
+      try {
+        const res = await fetch('/api/token', { credentials: 'same-origin' });
+        const t = res.ok ? await res.json() : null;
+        token = typeof t === 'string' ? t : '';
+      } catch (err) {
+        token = '';
+      }
     }
     if (code) {
       say('원고를 불러오는 중입니다.', true);
