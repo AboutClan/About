@@ -116,6 +116,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 .toast{position:fixed;left:50%;bottom:28px;z-index:20;max-width:calc(100% - 32px);padding:12px 18px;border-radius:var(--rounded-lg);background:rgba(40,40,40,.94);color:#fff;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
+body.view-only .editor,body.view-only .actions,body.view-only #link-out,body.view-only .viewing{display:none!important}
+body.view-only .wrap{grid-template-columns:minmax(0,480px);justify-content:center}
+body.view-only .top-in{max-width:520px}
+@media (max-width:860px){body.view-only .wrap{padding-bottom:40px}}
 @media (max-width:860px){
   .wrap{grid-template-columns:minmax(0,1fr);padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
   .side{position:static;order:1}
@@ -433,7 +437,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3001' : 'https://about-back.kro.kr';
   const FIELDS = Object.keys(f);
-  let code = new URLSearchParams(location.search).get('id') || '';
+  const params = new URLSearchParams(location.search);
+  const VIEW_ONLY = params.get('view') === '1';
+  let code = params.get('id') || '';
+  if (VIEW_ONLY) document.body.classList.add('view-only');
   let token = '';
   let images = [];
   let versions = [];
@@ -538,6 +545,12 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   }
 
   function syncUi() {
+    if (VIEW_ONLY) {
+      $('chip').className = 'chip ok';
+      $('chip').textContent = '보기 전용';
+      $('lead').textContent = '확정된 원고입니다. 기기와 화면을 바꿔 보거나 이미지로 저장할 수 있습니다.';
+      return;
+    }
     const dirty = !!code && isDirty();
     const chip = $('chip');
     chip.className = 'chip' + (!code ? '' : dirty ? ' warn' : ' ok');
@@ -747,7 +760,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     f.time.value = nowLocal();
     saved = JSON.stringify(fields());
     render();
-    try {
+    if (!VIEW_ONLY) try {
       const res = await fetch('/api/token', { credentials: 'same-origin' });
       const t = res.ok ? await res.json() : null;
       token = typeof t === 'string' ? t : '';
