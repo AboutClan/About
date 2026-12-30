@@ -21,6 +21,10 @@ const nextConfig = {
           ],
           destination: "/cafe-map-icon-180.png",
         },
+        // 원고 시안 도구의 짧은 주소. 의뢰주에게 보내는 링크라 /draft 로 연다.
+        // beforeFiles 여야 pages/[code].tsx(트래픽 소스 링크)보다 먼저 잡힌다.
+        // 기존 /tools/draft-preview.html 주소도 그대로 열린다.
+        { source: "/draft", destination: "/tools/draft-preview.html" },
       ],
     };
   },
