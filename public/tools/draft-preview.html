@@ -703,19 +703,67 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       say('아래 링크를 길게 누르거나 Ctrl+C로 복사해 주세요.');
     }
   }));
+  // 서버가 요청 1건을 1MB까지만 받는다. 넘는 이미지는 올리기 전에 용량을 줄이고, 한 장씩 보낸다.
+  const UPLOAD_BYTES = 950 * 1000;
+  const UPLOAD_PIXELS = 16000000; // 아이폰 캔버스가 그릴 수 있는 넓이 안쪽
+  const IMAGE_MAX = 10;
+  async function shrink(file) {
+    if (file.size <= UPLOAD_BYTES) return { file, resized: false };
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode().catch(() => { throw new Error('이미지를 읽지 못했습니다. PNG나 JPG로 저장해 다시 올려 주세요.'); });
+      const area = img.naturalWidth * img.naturalHeight;
+      let scale = Math.min(1, Math.sqrt(UPLOAD_PIXELS / area));
+      const canvas = document.createElement('canvas');
+      // 가로·세로 크기는 두고 화질부터 낮춘다. 그래도 넘으면 크기를 줄인다.
+      for (; scale > 0.05; scale *= 0.85) {
+        canvas.width = Math.max(1, Math.floor(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.floor(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.92, 0.85, 0.8, 0.75, 0.7]) {
+          const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', quality));
+          if (blob && blob.size <= UPLOAD_BYTES) {
+            const name = file.name.replace(/\.[^.]*$/, '') + '.jpg';
+            return { file: new File([blob], name, { type: 'image/jpeg' }), resized: scale < 1 };
+          }
+        }
+      }
+      throw new Error('이미지 용량을 줄이지 못했습니다. 더 작은 이미지를 올려 주세요.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
   $('f-image').addEventListener('change', () => {
     const files = Array.from($('f-image').files).filter(file => file.type.startsWith('image/'));
     $('f-image').value = '';
     if (!files.length) return;
     run(async () => {
-      say('이미지를 올리는 중입니다.', true);
-      const form = new FormData();
-      files.forEach(file => form.append('images', file));
-      const keep = fields();
-      accept(await api('POST', '/draft/' + code + '/images', form));
-      fill(keep);
-      render();
-      say('이미지를 넣었습니다.');
+      if (images.length + files.length > IMAGE_MAX) throw new Error('이미지는 ' + IMAGE_MAX + '장까지 넣을 수 있습니다.');
+      let done = 0;
+      let resized = 0;
+      try {
+        for (const file of files) {
+          say('이미지를 올리는 중입니다.' + (files.length > 1 ? ' (' + (done + 1) + '/' + files.length + ')' : ''), true);
+          const ready = await shrink(file);
+          const form = new FormData();
+          form.append('images', ready.file);
+          const data = await api('POST', '/draft/' + code + '/images', form);
+          const keep = fields();
+          accept(data);
+          fill(keep);
+          render();
+          done++;
+          if (ready.resized) resized++;
+        }
+      } catch (err) {
+        throw done ? new Error(done + '장만 넣었습니다. ' + err.message) : err;
+      }
+      say(resized ? '이미지를 넣었습니다. 용량이 큰 ' + resized + '장은 가로·세로 크기를 줄였습니다.' : '이미지를 넣었습니다.');
     });
   });
   function removeImage(i) {
