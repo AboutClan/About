@@ -165,6 +165,8 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 .drows .dmeta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--g600);font-variant-numeric:tabular-nums}
 .drows .btn{flex:none;text-decoration:none}
 .dempty{padding:24px 0;text-align:center;color:var(--g500)}
+.drows .dmeta{flex-wrap:wrap}
+.drows .dok{color:var(--mint-600);font-weight:600}
 
 .shot{width:1080px;background:#fff;color:#3f3f3f;font-family:var(--shot);font-size:37.05px;line-height:52.5px;word-break:keep-all;overflow-wrap:break-word;text-align:left}
 .appbar{position:relative;height:157px}
@@ -263,6 +265,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       <a class="btn line" id="btn-list" href="?list=1" hidden>원고 목록</a>
       <a class="btn primary" id="btn-new" hidden>새 원고</a>
       <button class="btn line" type="button" id="btn-link" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4a2.8 2.8 0 0 0 4 0l2.2-2.2a2.8 2.8 0 0 0-4-4l-.9.9M9.4 6.6a2.8 2.8 0 0 0-4 0L3.2 8.8a2.8 2.8 0 0 0 4 4l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>링크 복사</button>
+      <button class="btn line" type="button" id="btn-confirm" hidden>확인 완료</button>
       <button class="btn primary" type="button" id="btn-main" disabled>저장</button>
     </div>
   </div>
@@ -317,6 +320,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       <div class="seg" role="group" aria-label="거르기">
         <button type="button" data-filter="all" aria-pressed="true">전체</button>
         <button type="button" data-filter="client" aria-pressed="false">의뢰주가 마지막 저장</button>
+        <button type="button" data-filter="confirmed" aria-pressed="false">의뢰주 확인 완료</button>
       </div>
     </div>
     <ul class="drows" id="drows"></ul>
@@ -405,6 +409,14 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   </section>
 </main>
 <div class="toast" id="status" role="status" aria-live="polite"></div>
+
+<div class="sheet" id="confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-t">
+  <div class="card">
+    <p id="confirm-t"><b>이 원고로 확인을 마칠까요?</b></p>
+    <p>확인 뒤에 고치면 확인이 풀리고, 다시 [확인 완료]를 눌러야 합니다.</p>
+    <div class="pick"><button class="btn primary" type="button" id="confirm-ok">확인 완료</button><button class="btn" type="button" id="confirm-cancel">취소</button></div>
+  </div>
+</div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
   <div class="card">
@@ -503,6 +515,8 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   const LIST = !VIEW_ONLY && query.get('list') === '1';
   if (LIST) document.documentElement.classList.add('list-mode');
   let diffOn = true;
+  let confirmedAt = null;
+  let confirmations = [];
   let token = '';
   let images = [];
   let versions = [];
@@ -752,20 +766,29 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       return;
     }
     const dirty = !!code && isDirty();
+    const isClient = !!code && !token;
+    const confirmedNow = !!confirmedAt && !dirty;
     const chip = $('chip');
     chip.className = 'chip' + (!code ? '' : dirty ? ' warn' : ' ok');
-    chip.textContent = !code ? '새 원고' : dirty ? '저장 안 한 수정 있음' : '저장됨' + (versions.length ? ' · ' + stamp(versions[versions.length - 1].at) : '');
+    chip.textContent = !code ? '새 원고' : dirty ? '저장 안 한 수정 있음'
+      : (isClient && confirmedNow ? '확인 완료 · ' + kdate(confirmedAt) : '저장됨' + (versions.length ? ' · ' + stamp(versions[versions.length - 1].at) : ''));
+    const cb = $('btn-confirm');
+    cb.hidden = !isClient;
+    cb.textContent = confirmedNow ? '확인 완료됨' : '확인 완료';
+    cb.disabled = busy || viewing >= 0 || confirmedNow;
     const main = $('btn-main');
     main.textContent = code ? '저장' : '링크 만들기';
     main.disabled = busy || viewing >= 0 || (code ? !dirty : !token);
     $('btn-link').hidden = !code;
     $('btn-link').disabled = busy;
     const hasDiff = !$('diffbar').hidden;
-    $('lead').textContent = !code
+    const ownerAfter = !!confirmedAt && versions.some(v => v.by === 'owner' && new Date(v.at) > new Date(confirmedAt));
+    const confirmNote = token && confirmedAt ? '의뢰주가 ' + kdate(confirmedAt) + '에 확인 완료했습니다.' + (ownerAfter ? ' 확인 뒤 운영자 수정 있음.' : '') + ' ' : '';
+    $('lead').textContent = confirmNote + (!code
       ? (token ? '원고를 쓰고 [링크 만들기]를 누르면 의뢰주에게 보낼 링크가 만들어집니다.' : '링크를 만들려면 어바웃 관리자 계정으로 로그인한 뒤 이 페이지를 다시 열어 주세요.')
       : (token
         ? (hasDiff ? '의뢰주가 고친 곳을 미리보기에 표시했습니다. [저장]하면 그 판이 새 기준이 되어 표시가 사라집니다.' : '[저장]하면 같은 링크에 바로 반영됩니다. 의뢰주가 고친 내용은 수정 기록에서 볼 수 있습니다.')
-        : '내용을 고친 뒤 [저장]을 누르면 작성자에게 바로 전달됩니다. 링크를 다시 보낼 필요는 없습니다.');
+        : (confirmedNow ? '확인을 마쳤습니다. 내용을 다시 고쳐 저장하면 확인이 풀리고, [확인 완료]를 다시 눌러야 합니다.' : '내용을 고친 뒤 [저장]을 누르면 작성자에게 바로 전달됩니다. 이대로 괜찮으면 [확인 완료]를 눌러 주세요.')));
     $('btn-list').hidden = !token;
     $('img-field').hidden = !token;
     const canPick = !!code && !busy && viewing < 0;
@@ -794,13 +817,25 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 
   const BY = { owner: '운영자', client: '의뢰주' };
   const stamp = iso => { const d = new Date(iso); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const kdate = iso => { const d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const label = i => i === 0 ? '처음 작성' : BY[versions[i].by] + ' 수정';
   function drawHistory() {
     $('hist-field').hidden = !versions.length;
     const ul = $('hist-list');
     ul.textContent = '';
     const last = versions.length - 1;
-    for (let i = last; i >= 0; i--) {
+    // 확인 완료는 내용 판이 아니라 기록 한 줄로만 끼워 넣는다(최근 것이 위).
+    const items = versions.map((v, i) => ({ at: new Date(v.at).getTime(), i }))
+      .concat(confirmations.map(at => ({ at: new Date(at).getTime(), confirm: true })))
+      .sort((a, b) => b.at - a.at || (a.confirm ? -1 : 1));
+    for (const it of items) {
+      if (it.confirm) {
+        const li = mk('li');
+        li.append(mk('span', 'badge client', '의뢰주 확인 완료'), mk('span', 'htime', stamp(it.at)));
+        ul.append(li);
+        continue;
+      }
+      const i = it.i;
       const li = mk('li');
       if (i === last) li.classList.add('cur');
       if (i === viewing) li.classList.add('on');
@@ -856,6 +891,8 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   function accept(d) {
     code = d.code;
     images = d.images || [];
+    confirmedAt = d.confirmedAt || null;
+    confirmations = d.confirmations || [];
     versions = d.versions || [];
     fill(d);
     saved = JSON.stringify(fields());
@@ -873,6 +910,25 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   }
   const linkUrl = () => location.origin + location.pathname + '?id=' + code;
 
+  const confirmSheet = $('confirm-sheet');
+  function closeConfirm() { confirmSheet.classList.remove('on'); $('btn-confirm').focus(); }
+  $('btn-confirm').addEventListener('click', () => {
+    if (busy || !code || token) return;
+    confirmSheet.classList.add('on');
+    $('confirm-ok').focus();
+  });
+  $('confirm-cancel').addEventListener('click', closeConfirm);
+  confirmSheet.addEventListener('click', e => { if (e.target === confirmSheet) closeConfirm(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && confirmSheet.classList.contains('on')) closeConfirm(); });
+  $('confirm-ok').addEventListener('click', () => {
+    confirmSheet.classList.remove('on');
+    run(async () => {
+      // 저장 안 한 수정이 있으면 먼저 저장한다. 저장이 실패하면 확인 완료도 남기지 않는다.
+      if (isDirty()) { checkFields(); accept(await api('PUT', '/draft/' + code, fields())); }
+      accept(await api('POST', '/draft/' + encodeURIComponent(code) + '/confirm'));
+      say('확인 완료를 남겼습니다.');
+    });
+  });
   function checkFields() {
     const school = f.school.value.trim();
     if (!school) { f.school.focus(); throw new Error('학교를 입력해 주세요.'); }
@@ -1021,9 +1077,9 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     const ul = $('drows');
     ul.textContent = '';
     filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
-    const shown = filter === 'client' ? rows.filter(r => r.lastBy === 'client') : rows;
+    const shown = filter === 'client' ? rows.filter(r => r.lastBy === 'client') : filter === 'confirmed' ? rows.filter(r => r.confirmedAt) : rows;
     if (!shown.length) {
-      ul.append(mk('li', 'dempty', filter === 'client' ? '의뢰주가 마지막으로 저장한 원고가 없습니다.' : '원고가 없습니다.'));
+      ul.append(mk('li', 'dempty', filter === 'client' ? '의뢰주가 마지막으로 저장한 원고가 없습니다.' : filter === 'confirmed' ? '의뢰주가 확인 완료한 원고가 없습니다.' : '원고가 없습니다.'));
       return;
     }
     for (const r of shown) {
@@ -1031,7 +1087,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       const main = mk('div', 'dmain');
       main.append(mk('span', 'dtitle' + (r.title ? '' : ' empty'), r.title || '(제목 없음)'));
       const meta = mk('span', 'dmeta');
-      meta.append(mk('span', 'badge ' + (r.lastBy === 'client' ? 'client' : 'owner'), BY[r.lastBy] || '운영자'), mk('span', '', '마지막 저장 ' + stamp(r.lastAt)));
+      meta.append(mk('span', 'badge ' + (r.lastBy === 'client' ? 'client' : 'owner'), BY[r.lastBy] || '운영자'), mk('span', '', '마지막 저장 ' + stamp(r.lastAt)), mk('span', r.confirmedAt ? 'dok' : '', '확인 ' + (r.confirmedAt ? kdate(r.confirmedAt) : '—')));
       main.append(meta);
       const open = mk('a', 'btn sm line', '열기');
       open.href = location.pathname + '?id=' + encodeURIComponent(r.code);
