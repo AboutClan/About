@@ -240,7 +240,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 .lv .ibody{margin-top:3.5px;line-height:51.5px;color:#3f3f3f;white-space:pre-wrap;overflow:hidden}
 .lv .imeta{margin-top:24px;display:flex;align-items:center;height:40px;font-size:31.75px;line-height:40px;color:#a5a5a5;white-space:nowrap}
 .lv .isep{flex:none;width:3px;height:22px;margin:0 20px;background:#d6d6d6}
-.lv .ithumb{flex:none;display:block;width:204px;height:204px;border-radius:24px;object-fit:cover}
+.lv .ithumb{flex:none;display:block;width:204px;height:204px;border-radius:24px;object-fit:cover;object-position:center top}
 .lv .ko,.lv .em,.lv .fw{line-height:inherit}
 .lv .ghost .itx i{display:block;height:34px;border-radius:8px;background:#f2f2f2}
 .lv .ghost .g1{width:62%}
@@ -1255,7 +1255,17 @@ label.btn[aria-disabled="true"]{pointer-events:none}
           if (cs.objectFit === 'cover') {
             const k = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
             const sw = r.width / k, sh = r.height / k;
-            ctx.drawImage(el, (el.naturalWidth - sw) / 2, (el.naturalHeight - sh) / 2, sw, sh, x, y, r.width, r.height);
+            // object-position(계산값은 "50% 0%"처럼 나온다)에 맞춰 화면과 같은 자리를 자른다.
+            const [px = '50%', py = '50%'] = (cs.objectPosition || '').trim().split(/\s+/);
+            const start = (v, free, scale) => {
+              const word = { left: 0, top: 0, center: 0.5, right: 1, bottom: 1 }[v];
+              if (word != null) return free * word;
+              if (v.endsWith('%')) return free * parseFloat(v) / 100;
+              return -parseFloat(v) / scale || 0;
+            };
+            const sx = Math.min(Math.max(start(px, el.naturalWidth - sw, k), 0), el.naturalWidth - sw);
+            const sy = Math.min(Math.max(start(py, el.naturalHeight - sh, k), 0), el.naturalHeight - sh);
+            ctx.drawImage(el, sx, sy, sw, sh, x, y, r.width, r.height);
           } else ctx.drawImage(el, x, y, r.width, r.height);
           ctx.restore();
           return;
