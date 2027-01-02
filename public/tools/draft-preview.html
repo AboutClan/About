@@ -40,6 +40,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:var(--rounded-lg);background:var(--g100);color:var(--g800);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s}
 .btn:hover{background:var(--g200)}
+a.btn{text-decoration:none}
 .btn.primary{background:var(--mint);color:#fff}
 .btn.primary:hover{background:var(--mint-600)}
 .btn.line{background:#fff;box-shadow:inset 0 0 0 1px var(--g300)}
@@ -132,12 +133,46 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 .view-only .wrap{max-width:520px;grid-template-columns:minmax(0,1fr);padding-bottom:56px}
 .view-only .side{position:static}
 
+/* 휴대폰(768px 미만): [미리보기 | 고치기] 탭으로 한 번에 한쪽만 보인다. 보기 전용·목록 화면에는 탭이 없다. */
+.mtabs{display:none}
+@media (max-width:767.98px){
+  .mtabs{grid-column:1/-1;position:sticky;top:calc(var(--header-h) + 8px);z-index:4;display:flex;padding:3px;border-radius:var(--rounded-lg);background:var(--g200);box-shadow:0 0 0 8px var(--g100)}
+  .mtabs button{flex:1;height:40px;border:0;border-radius:6px;background:none;color:var(--g600);font-size:15px;font-weight:600;cursor:pointer}
+  .mtabs button[aria-selected="true"]{background:#fff;color:var(--g900);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .tab-preview .editor,.tab-edit .side{display:none}
+}
+.view-only .mtabs,.list-mode .mtabs{display:none!important}
+
+/* 의뢰주가 고친 곳 표시(운영자 화면) */
+.diffbar{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--rounded-lg);background:#e8f0fe;color:#174ea6;font-size:13px}
+.diffbar .diff-t{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.diffbar .diff-t b{font-weight:700}
+.diffbar .btn{background:#fff}
+.diffbar .btn:hover{background:var(--g50)}
+.dins{color:#1a56c4;background:rgba(26,86,196,.1);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-skip-ink:none}
+.ddel{color:#c62828;background:rgba(198,40,40,.08);text-decoration:line-through;text-decoration-thickness:3px}
+
+/* 운영자 원고 목록(?list=1) */
+.list-mode .editor,.list-mode .side,.list-mode #btn-main,.list-mode #btn-link,.list-mode #btn-list{display:none!important}
+.list-mode .wrap{grid-template-columns:minmax(0,1fr);max-width:760px}
+.dlist-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.drows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.drows li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--g200)}
+.drows li:first-child{border-top:0}
+.drows .dmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.drows .dtitle{font-size:15px;font-weight:600;color:var(--g900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drows .dtitle.empty{color:var(--g500);font-weight:500}
+.drows .dmeta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--g600);font-variant-numeric:tabular-nums}
+.drows .btn{flex:none;text-decoration:none}
+.dempty{padding:24px 0;text-align:center;color:var(--g500)}
+
 .shot{width:1080px;background:#fff;color:#3f3f3f;font-family:var(--shot);font-size:37.05px;line-height:52.5px;word-break:keep-all;overflow-wrap:break-word;text-align:left}
 .appbar{position:relative;height:157px}
 .appbar .back{position:absolute;left:72px;top:54.5px;width:58px;height:48px}
 .appbar .kebab{position:absolute;left:973px;top:57px;width:10px;height:42px}
 .appbar .board{position:absolute;left:204px;top:32.5px;font-size:37.05px;font-weight:700;line-height:48px;color:#242424;white-space:nowrap}
 .appbar .school{position:absolute;left:204px;top:84px;font-size:31.75px;line-height:44px;color:#6f6f6f;white-space:nowrap}
+.appbar .board,.appbar .school{max-width:700px;overflow:hidden}
 .post{padding:28px 68px 0}
 .author{display:flex;gap:25px;height:100px}
 .avatar{width:100px;height:100px;border-radius:22px;background:#c4cfd1;overflow:hidden;flex:none}
@@ -168,7 +203,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
 .shot.ios{width:1206px;font-family:var(--shot-ios);font-size:42.6px;line-height:60px;color:#444444}
 .ios .ko,.ios .em,.ios .fw{line-height:inherit}
 .ios .appbar{height:150px}
-.ios .appbar .board,.ios .appbar .school{left:0;right:0;text-align:center;font-size:33.5px;line-height:44px}
+.ios .appbar .board,.ios .appbar .school{left:300px;right:300px;max-width:none;text-align:center;font-size:33.5px;line-height:44px}
 .ios .appbar .board{top:38px;color:#292929}
 .ios .appbar .school{top:81px;color:#737373}
 .appbar .iback{position:absolute;left:28px;top:57px;width:33px;height:56px}
@@ -225,12 +260,18 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     <h1>게시글 원고 시안</h1>
     <span class="chip" id="chip">새 원고</span>
     <div class="actions">
+      <a class="btn line" id="btn-list" href="?list=1" hidden>원고 목록</a>
+      <a class="btn primary" id="btn-new" hidden>새 원고</a>
       <button class="btn line" type="button" id="btn-link" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4a2.8 2.8 0 0 0 4 0l2.2-2.2a2.8 2.8 0 0 0-4-4l-.9.9M9.4 6.6a2.8 2.8 0 0 0-4 0L3.2 8.8a2.8 2.8 0 0 0 4 4l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>링크 복사</button>
       <button class="btn primary" type="button" id="btn-main" disabled>저장</button>
     </div>
   </div>
 </header>
 <main class="wrap">
+  <div class="mtabs" role="tablist" aria-label="화면 고르기">
+    <button type="button" role="tab" data-tab="preview" aria-selected="true">미리보기</button>
+    <button type="button" role="tab" data-tab="edit" aria-selected="false">고치기</button>
+  </div>
   <p class="lead"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8v4.5M9 5.5v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="lead">입력 칸을 고치면 미리보기에 바로 반영됩니다.</span></p>
 
   <section class="editor" aria-label="원고 입력">
@@ -241,7 +282,8 @@ label.btn[aria-disabled="true"]{pointer-events:none}
           <select id="f-board"><option>홍보게시판</option><option>자유게시판</option><option>취업·진로</option><option>유학·교환학생</option><option>음식·맛집</option></select>
         </div>
         <div class="field"><label for="f-school">학교</label>
-          <select id="f-school"><option>연합</option><option>서울대</option><option>연세대 서울캠</option><option>고려대 서울캠</option></select>
+          <input type="text" id="f-school" list="school-list" maxlength="30" autocomplete="off" placeholder="예: 연합, 서울과학기술대">
+          <datalist id="school-list"><option value="연합"><option value="서울대"><option value="연세대 서울캠"><option value="고려대 서울캠"><option value="성균관대"><option value="한양대"><option value="중앙대"><option value="경희대"><option value="한국외대"><option value="서강대"><option value="건국대 서울캠"><option value="동국대 서울캠"><option value="홍익대"><option value="이화여대"><option value="숙명여대"><option value="국민대"><option value="서울시립대"><option value="서울과학기술대"><option value="세종대"><option value="광운대"><option value="숭실대"><option value="한성대"><option value="인하대"><option value="아주대"><option value="가천대"></datalist>
         </div>
       </div>
       <div class="row">
@@ -269,6 +311,17 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     </div>
   </section>
 
+  <section class="card dlist" id="dlist" hidden aria-labelledby="dlist-h">
+    <div class="dlist-head">
+      <h2 id="dlist-h">원고 목록</h2>
+      <div class="seg" role="group" aria-label="거르기">
+        <button type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button type="button" data-filter="client" aria-pressed="false">의뢰주가 마지막 저장</button>
+      </div>
+    </div>
+    <ul class="drows" id="drows"></ul>
+  </section>
+
   <section class="side" aria-label="미리보기">
     <div class="bar">
       <div class="seg" role="group" aria-label="기기">
@@ -286,6 +339,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
       <span id="viewing-t"></span>
       <button class="btn sm" type="button" id="btn-restore">이 버전으로 되돌리기</button>
       <button class="btn sm" type="button" id="btn-back">현재 내용 보기</button>
+    </div>
+    <div class="diffbar" id="diffbar" hidden>
+      <div class="diff-t" id="diff-t"></div>
+      <button class="btn sm" type="button" id="btn-diff">표시 끄기</button>
     </div>
     <div class="phone" id="phone">
       <div class="frame" id="frame">
@@ -442,6 +499,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   // view=1 이면 보기 전용. 로그인 정보도 쓰지 않고, 저장·이미지 변경 요청을 보내지 않는다.
   const VIEW_ONLY = query.get('view') === '1';
   if (VIEW_ONLY) document.documentElement.classList.add('view-only');
+  // list=1 이면 운영자 원고 목록. 목록 API가 운영진만 허락한다.
+  const LIST = !VIEW_ONLY && query.get('list') === '1';
+  if (LIST) document.documentElement.classList.add('list-mode');
+  let diffOn = true;
   let token = '';
   let images = [];
   let versions = [];
@@ -469,16 +530,22 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     }
   }
 
+  const bodyText = t => t.replace(/\r/g, '').replace(/\s+$/, '');
   function render() {
     const c = viewing >= 0 ? versions[viewing] : Object.assign(fields(), { images });
+    const base = diffBase();
+    const changes = base ? diffFields(base, c) : null;
+    const marking = !!(changes && diffOn && shot === postShot);
     p.board.textContent = c.board;
-    p.school.textContent = c.school;
+    clampText(p.school, c.school.trim(), 45);
     p.time.textContent = shortTime(c.time);
-    p.title.textContent = '';
-    appendRuns(p.title, c.title);
-    p.title.hidden = !c.title;
-    fillBody(p.body, c.body.replace(/\r/g, '').replace(/\s+$/, ''));
-    p.body.hidden = !c.body.trim();
+    if (marking && changes.title) renderDiff(p.title, base.title, c.title, false);
+    else { p.title.textContent = ''; appendRuns(p.title, c.title); }
+    p.title.hidden = !c.title && !(marking && changes.title);
+    if (marking && changes.body) renderDiff(p.body, bodyText(base.body), bodyText(c.body), true);
+    else fillBody(p.body, bodyText(c.body));
+    p.body.hidden = !c.body.trim() && !(marking && changes.body);
+    drawDiffBar(base, changes);
     renderImages(c.images || []);
     renderList(c);
     fit();
@@ -505,9 +572,123 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     }
     fill(parts.slice(0, lo).join('').trimEnd() + '...');
   }
+  // 마지막으로 운영자가 저장한 판. 그 뒤에 의뢰주가 저장했을 때만 비교한다. 운영자 화면에서만.
+  function diffBase() {
+    if (VIEW_ONLY || LIST || !token || !code || viewing >= 0 || isDirty()) return null;
+    const last = versions.length - 1;
+    if (last < 1 || versions[last].by !== 'client') return null;
+    for (let i = last - 1; i >= 0; i--) if (versions[i].by === 'owner') return versions[i];
+    return null;
+  }
+  function diffFields(base, c) {
+    const ch = {
+      board: base.board !== c.board,
+      school: base.school.trim() !== c.school.trim(),
+      time: base.time !== c.time,
+      title: base.title !== c.title,
+      body: bodyText(base.body) !== bodyText(c.body),
+    };
+    return Object.values(ch).some(Boolean) ? ch : null;
+  }
+  // 글자 단위 비교(Myers). 바뀐 양이 너무 많으면 가운데를 통째로 삭제·추가로 본다.
+  function diffParts(a, b) {
+    let s0 = 0;
+    while (s0 < a.length && s0 < b.length && a[s0] === b[s0]) s0++;
+    let ea = a.length, eb = b.length;
+    while (ea > s0 && eb > s0 && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+    const A = a.slice(s0, ea), B = b.slice(s0, eb);
+    const mid = myers(A, B, 2000) || A.map(x => [-1, x]).concat(B.map(x => [1, x]));
+    return a.slice(0, s0).map(x => [0, x]).concat(mid, a.slice(ea).map(x => [0, x]));
+  }
+  function myers(A, B, maxD) {
+    const N = A.length, M = B.length;
+    if (!N) return B.map(x => [1, x]);
+    if (!M) return A.map(x => [-1, x]);
+    const off = maxD + 1;
+    const v = new Int32Array(2 * maxD + 3);
+    const trace = [];
+    for (let d = 0; d <= Math.min(N + M, maxD); d++) {
+      trace.push(d ? v.slice(off - d + 1, off + d) : null);
+      for (let k = -d; k <= d; k += 2) {
+        let x = (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) ? v[off + k + 1] : v[off + k - 1] + 1;
+        let y = x - k;
+        while (x < N && y < M && A[x] === B[y]) { x++; y++; }
+        v[off + k] = x;
+        if (x >= N && y >= M) return backtrack(A, B, trace, d, N, M);
+      }
+    }
+    return null;
+  }
+  function backtrack(A, B, trace, D, x, y) {
+    const out = [];
+    for (let d = D; d > 0; d--) {
+      const vv = trace[d];
+      const at = k => vv[k + d - 1];
+      const k = x - y;
+      const pk = (k === -d || (k !== d && at(k - 1) < at(k + 1))) ? k + 1 : k - 1;
+      const px = at(pk), py = px - pk;
+      while (x > px && y > py) { out.push([0, A[x - 1]]); x--; y--; }
+      if (x === px) { out.push([1, B[y - 1]]); y--; } else { out.push([-1, A[x - 1]]); x--; }
+    }
+    while (x > 0 && y > 0) { out.push([0, A[x - 1]]); x--; y--; }
+    return out.reverse();
+  }
+  function diffSegs(oldText, newText) {
+    const ops = diffParts(pieces(oldText).map(x => x[0]), pieces(newText).map(x => x[0]));
+    const segs = [];
+    for (const [op, ch] of ops) {
+      const last = segs[segs.length - 1];
+      if (last && last.op === op) last.text += ch; else segs.push({ op, text: ch });
+    }
+    return segs;
+  }
+  function appendSeg(el, op, text) {
+    if (!op) { appendRuns(el, text); return; }
+    const s = document.createElement('span');
+    s.className = op > 0 ? 'dins' : 'ddel';
+    appendRuns(s, text);
+    el.append(s);
+  }
+  function renderDiff(el, oldText, newText, multiline) {
+    el.textContent = '';
+    const segs = diffSegs(oldText, newText);
+    if (!multiline) { for (const sg of segs) appendSeg(el, sg.op, sg.text); return; }
+    const newLine = () => { const d = document.createElement('div'); d.className = 'ln'; el.append(d); return d; };
+    let line = newLine();
+    for (const sg of segs) {
+      sg.text.split('\n').forEach((part, i) => {
+        if (i > 0) { if (sg.op < 0) appendSeg(line, -1, '↵'); else line = newLine(); }
+        if (part) appendSeg(line, sg.op, part);
+      });
+    }
+  }
+  function drawDiffBar(base, changes) {
+    const bar = $('diffbar');
+    bar.hidden = !changes;
+    if (!changes) return;
+    const box = $('diff-t');
+    box.textContent = '';
+    if (!diffOn) {
+      box.append(mk('b', '', '의뢰주가 고친 곳이 있습니다.'));
+      $('btn-diff').textContent = '고친 곳 보기';
+      return;
+    }
+    box.append(mk('b', '', '의뢰주가 고친 곳 · ' + stamp(base.at) + ' 운영자 저장본과 비교'));
+    const names = [];
+    if (changes.title) names.push('제목');
+    if (changes.body) names.push('본문');
+    if (names.length) box.append(mk('span', '', names.join(', ') + ': 밑줄은 추가, 취소선은 삭제' + (shot === postShot ? '' : ' (게시글 화면에서 보입니다)')));
+    const cur = fields();
+    if (changes.board) box.append(mk('span', '', '게시판: ' + base.board + ' → ' + cur.board));
+    if (changes.school) box.append(mk('span', '', '학교: ' + base.school + ' → ' + cur.school));
+    if (changes.time) box.append(mk('span', '', '게시 일시: ' + (shortTime(base.time) || '없음') + ' → ' + (shortTime(cur.time) || '없음')));
+    $('btn-diff').textContent = '표시 끄기';
+  }
+  $('btn-diff').addEventListener('click', () => { diffOn = !diffOn; render(); });
+
   function renderList(c) {
     l.board.textContent = c.board;
-    l.school.textContent = c.school;
+    l.school.textContent = c.school.trim();
     l.when.textContent = listTime(c.time);
     const first = (c.images || [])[0];
     const src = first ? imgSrc(first) : '';
@@ -546,6 +727,16 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   }
 
   function syncUi() {
+    if (LIST) {
+      const chip = $('chip');
+      chip.className = 'chip';
+      chip.textContent = '원고 목록';
+      $('lead').textContent = token
+        ? '운영진만 볼 수 있는 목록입니다. 의뢰주가 마지막으로 저장한 원고를 열면 고친 곳이 표시됩니다.'
+        : '운영진 계정으로 로그인해야 원고 목록을 볼 수 있습니다.';
+      $('btn-new').hidden = !token;
+      return;
+    }
     if (VIEW_ONLY) {
       const chip = $('chip');
       chip.className = 'chip' + (code ? ' ok' : '');
@@ -569,9 +760,13 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     main.disabled = busy || viewing >= 0 || (code ? !dirty : !token);
     $('btn-link').hidden = !code;
     $('btn-link').disabled = busy;
+    const hasDiff = !$('diffbar').hidden;
     $('lead').textContent = !code
       ? (token ? '원고를 쓰고 [링크 만들기]를 누르면 의뢰주에게 보낼 링크가 만들어집니다.' : '링크를 만들려면 어바웃 관리자 계정으로 로그인한 뒤 이 페이지를 다시 열어 주세요.')
-      : (token ? '[저장]하면 같은 링크에 바로 반영됩니다. 의뢰주가 고친 내용은 수정 기록에서 볼 수 있습니다.' : '내용을 고친 뒤 [저장]을 누르면 작성자에게 바로 전달됩니다. 링크를 다시 보낼 필요는 없습니다.');
+      : (token
+        ? (hasDiff ? '의뢰주가 고친 곳을 미리보기에 표시했습니다. [저장]하면 그 판이 새 기준이 되어 표시가 사라집니다.' : '[저장]하면 같은 링크에 바로 반영됩니다. 의뢰주가 고친 내용은 수정 기록에서 볼 수 있습니다.')
+        : '내용을 고친 뒤 [저장]을 누르면 작성자에게 바로 전달됩니다. 링크를 다시 보낼 필요는 없습니다.');
+    $('btn-list').hidden = !token;
     $('img-field').hidden = !token;
     const canPick = !!code && !busy && viewing < 0;
     $('f-image').disabled = !canPick;
@@ -597,7 +792,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     });
   }
 
-  const BY = { owner: '작성자', client: '의뢰주' };
+  const BY = { owner: '운영자', client: '의뢰주' };
   const stamp = iso => { const d = new Date(iso); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const label = i => i === 0 ? '처음 작성' : BY[versions[i].by] + ' 수정';
   function drawHistory() {
@@ -678,7 +873,13 @@ label.btn[aria-disabled="true"]{pointer-events:none}
   }
   const linkUrl = () => location.origin + location.pathname + '?id=' + code;
 
+  function checkFields() {
+    const school = f.school.value.trim();
+    if (!school) { f.school.focus(); throw new Error('학교를 입력해 주세요.'); }
+    if (school.length > 30) { f.school.focus(); throw new Error('학교는 30자까지 적을 수 있습니다.'); }
+  }
   $('btn-main').addEventListener('click', () => run(async () => {
+    checkFields();
     if (code) {
       accept(await api('PUT', '/draft/' + code, fields()));
       say('저장했습니다 (' + stamp(new Date()) + ').');
@@ -689,7 +890,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     }
   }));
   $('btn-link').addEventListener('click', () => run(async () => {
-    if (isDirty()) accept(await api('PUT', '/draft/' + code, fields()));
+    if (isDirty()) { checkFields(); accept(await api('PUT', '/draft/' + code, fields())); }
     const url = linkUrl();
     try {
       await navigator.clipboard.writeText(url);
@@ -788,7 +989,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     postShot.classList.toggle('ios', dev === 'iphone');
     devButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dev === dev)));
     $('list-note').hidden = !(dev === 'iphone' && shot === listShot);
-    fit();
+    render();
   }
   const viewButtons = Array.from(document.querySelectorAll('[data-view]'));
   function setView(v) {
@@ -801,6 +1002,59 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     phone.scrollTop = 0;
   }
   viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
+  function setTab(t) {
+    const root = document.documentElement;
+    root.classList.toggle('tab-edit', t === 'edit');
+    root.classList.toggle('tab-preview', t !== 'edit');
+    tabButtons.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    if (t !== 'edit') render();
+    window.scrollTo(0, 0);
+  }
+  tabButtons.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  setTab('preview');
+
+  const filterButtons = Array.from(document.querySelectorAll('[data-filter]'));
+  let rows = [];
+  let filter = 'all';
+  function drawRows() {
+    const ul = $('drows');
+    ul.textContent = '';
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+    const shown = filter === 'client' ? rows.filter(r => r.lastBy === 'client') : rows;
+    if (!shown.length) {
+      ul.append(mk('li', 'dempty', filter === 'client' ? '의뢰주가 마지막으로 저장한 원고가 없습니다.' : '원고가 없습니다.'));
+      return;
+    }
+    for (const r of shown) {
+      const li = mk('li');
+      const main = mk('div', 'dmain');
+      main.append(mk('span', 'dtitle' + (r.title ? '' : ' empty'), r.title || '(제목 없음)'));
+      const meta = mk('span', 'dmeta');
+      meta.append(mk('span', 'badge ' + (r.lastBy === 'client' ? 'client' : 'owner'), BY[r.lastBy] || '운영자'), mk('span', '', '마지막 저장 ' + stamp(r.lastAt)));
+      main.append(meta);
+      const open = mk('a', 'btn sm line', '열기');
+      open.href = location.pathname + '?id=' + encodeURIComponent(r.code);
+      li.append(main, open);
+      ul.append(li);
+    }
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; drawRows(); }));
+  async function loadList() {
+    $('dlist').hidden = false;
+    $('btn-new').href = location.pathname;
+    if (!token) { $('drows').textContent = ''; $('drows').append(mk('li', 'dempty', '운영진 계정으로 로그인한 뒤 다시 열어 주세요.')); return; }
+    say('원고 목록을 불러오는 중입니다.', true);
+    try {
+      rows = await api('GET', '/draft');
+      say('');
+      drawRows();
+    } catch (err) {
+      $('drows').textContent = '';
+      $('drows').append(mk('li', 'dempty', err.message));
+      say('');
+    }
+  }
   devButtons.forEach(b => b.addEventListener('click', () => setDevice(b.dataset.dev)));
   const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   setDevice(isApple ? 'iphone' : 'galaxy');
@@ -826,6 +1080,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
         token = '';
       }
     }
+    if (LIST) { render(); await loadList(); return; }
     if (code) {
       say('원고를 불러오는 중입니다.', true);
       try {
@@ -1021,7 +1276,10 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     const btn = $('btn-save');
     btn.disabled = true;
     say('이미지를 만드는 중입니다.', true);
+    const keepDiff = diffOn;
     try {
+      // 고친 곳 표시는 이미지에 넣지 않는다.
+      if (keepDiff) { diffOn = false; render(); }
       const blob = await toBlob(await toCanvas());
       if (canDownload) {
         const name = fileName();
@@ -1034,6 +1292,7 @@ label.btn[aria-disabled="true"]{pointer-events:none}
     } catch (err) {
       say('이미지를 만들지 못했습니다. 다시 시도해 주세요.');
     } finally {
+      if (keepDiff) { diffOn = true; render(); }
       btn.disabled = false;
     }
   });
